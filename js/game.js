@@ -9,10 +9,13 @@ const store = {
 };
 // speed in metres a second and gap in seconds between rows, each from the start to the finish.
 const PACE = {
-  stroll: { metres: 1000, speed: [10, 16], gap: [2.4, 1.7] },
-  jog: { metres: 1400, speed: [13, 23], gap: [2.0, 1.3] },
-  sprint: { metres: 1800, speed: [17, 30], gap: [1.6, 1.0] },
+  stroll: { metres: 5000, speed: [11, 28], gap: [2.1, 1.2] },
+  jog: { metres: 7000, speed: [14, 40], gap: [1.7, 0.9] },
+  sprint: { metres: 9000, speed: [18, 50], gap: [1.4, 0.75] },
 };
+// Speed climbs quickest early on and never stops climbing.
+const climb = f => Math.min(1, Math.max(0, f)) ** 0.7;
+const between = ([a, b], f) => a + (b - a) * climb(f);
 const AHEAD = 125, LIVES = 3;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -30,35 +33,37 @@ const hint = t => { if ($('hint').textContent !== t) $('hint').textContent = t; 
 const pace = () => document.querySelector('[name=pace]:checked').value;
 
 /* ---------- course ---------- */
-const mix = ([a, b], at) => a + (b - a) * Math.min(1, Math.max(0, at / run.length));
 const LANES = [-1, 0, 1];
 
 // The whole course is laid out before the run. Every row leaves a free lane at most one step from
-// the last free lane, and no run of three rows ever comes up twice.
+// the last free lane, and no run of four rows ever comes up twice.
 function layCourse(pace) {
-  for (let attempt = 0; ; attempt++) {
+  for (;;) {
     const rows = [], seen = new Set();
     let at = 45, from = 0, stuck = false;
-    while (at < pace.metres - 25) {
+    while (at < pace.metres - 25 && !stuck) {
       const f = at / pace.metres, choices = [];
       for (const to of LANES.filter(l => Math.abs(l - from) <= 1)) {
-        const others = LANES.filter(l => l !== to), both = Math.random() < 0.2 + f * 0.5;
-        const sets = both ? [others] : to === from ? others.map(l => [l]) : [[from]];
-        for (const blocked of sets) choices.push({ at, from, to, blocked, key: blocked.join() });
+        const others = LANES.filter(l => l !== to);
+        choices.push({ at, from, to, blocked: others });
+        for (const l of to === from ? others : [from]) choices.push({ at, from, to, blocked: [l] });
       }
-      const past = rows.slice(-2).map(r => r.key).join('|');
-      const row = shuffle(choices).sort((a, b) => (a.to === from) - (b.to === from) || 0)
-        .filter(c => !seen.has(past + '|' + c.key))[Math.random() < 0.25 ? 1 : 0] ?? choices.find(c => !seen.has(past + '|' + c.key));
+      // Prefer rows that make the player move, and two blocked lanes more often further on.
+      const two = Math.random() < 0.35 + climb(f) * 0.45 ? 2 : 1, still = Math.random() < 0.25;
+      const cost = c => (c.blocked.length === two ? 0 : 1) + (c.to === from && !still ? 2 : 0);
+      const past = rows.slice(-3).map(r => r.key).join('|');
+      for (const c of choices) c.key = c.blocked.join();
+      const row = shuffle(choices).sort((a, b) => cost(a) - cost(b)).find(c => !seen.has(past + '|' + c.key));
       if (!row) { stuck = true; break; }
-      if (rows.length > 1) seen.add(past + '|' + row.key);
+      if (rows.length > 2) seen.add(past + '|' + row.key);
       rows.push(row);
       from = row.to;
-      const g = pace.gap[0] + (pace.gap[1] - pace.gap[0]) * f, v = pace.speed[0] + (pace.speed[1] - pace.speed[0]) * f;
-      at += g * v * (0.95 + Math.random() * 0.25);
+      at += between(pace.gap, f) * between(pace.speed, f) * (0.95 + Math.random() * 0.2);
     }
-    if (!stuck || attempt > 200) {
-      // Five different bonuses, once each, spread along the pier.
-      shuffle(['float', 'magnet', 'kite', 'bubble', 'star']).forEach((b, i) => { rows[Math.floor((i + 0.8) * rows.length / 5.4)].bonus = b; });
+    if (!stuck) {
+      // Three rounds of the five bonuses, each round in its own order.
+      const bonuses = [1, 2, 3].flatMap(() => shuffle(['float', 'magnet', 'kite', 'bubble', 'star']));
+      bonuses.forEach((b, i) => { rows[Math.floor((i + 0.8) * rows.length / 15.4)].bonus = b; });
       return rows;
     }
   }
@@ -68,7 +73,7 @@ function newRun() {
   items.forEach(o => world.give(o));
   items = [];
   const p = PACE[pace()];
-  run = { dist: 0, length: p.metres, pearls: 0, lives: LIVES, hurt: 0, magnet: 0, double: 0, shield: false, coast: 0, stretch: 0, named: 0, row: 0, rows: layCourse(p), make: obstacleMaker(), pace: p };
+  run = { dist: 0, length: p.metres, pearls: 0, lives: LIVES, hurt: 0, magnet: 0, double: 0, shield: false, coast: 0, flow: 1, speed: p.speed[0], stretch: 0, named: 0, row: 0, rows: layCourse(p), make: obstacleMaker(), pace: p };
   lane = bodyLane = 0;
   tracker.lane = 0;
   world.reset(p.metres);
@@ -108,7 +113,7 @@ function moveItems(d, dt, t) {
       if (o.kind === 'crab') { o.position.x = o.x + Math.sin(t * 5 + o.seed) * 0.16; o.rotation.z = Math.sin(t * 16 + o.seed) * 0.05; }
       if (o.hit) { o.position.y += dt * 9; o.rotation.x -= dt * 6; o.position.z -= d * 0.7; }
     } else {
-      if (run.magnet > 0 && o.pearl && o.z > -13) o.x += (x - o.x) * Math.min(1, dt * 9);
+      if (run.magnet > 0 && o.pearl && o.z > -Math.max(13, run.speed * 0.6)) o.x += (x - o.x) * Math.min(1, dt * 12);
       o.position.set(o.x, 1.15 + Math.sin(t * 4 + o.z * 0.4) * 0.1, o.z);
       o.rotation.y = t * 3;
     }
@@ -121,9 +126,10 @@ function moveItems(d, dt, t) {
   });
 }
 
-function collide() {
+// d is how far everything moved this frame, so fast obstacles can't skip past the runner.
+function collide(d) {
   for (const o of items) {
-    if (o.hit || Math.abs(o.z) > 0.9 || Math.abs(o.x - x) > (o.solid ? 1.15 : 1.0)) continue;
+    if (o.hit || o.z < -0.9 || o.z - d > 0.9 || Math.abs(o.x - x) > (o.solid ? 1.15 : 1.0)) continue;
     if (!o.solid) {
       o.taken = true;
       if (o.pearl) { sfx.pearl(run.pearls); run.pearls += run.double > 0 ? 2 : 1; }
@@ -141,6 +147,7 @@ function collide() {
       if (run.shield) { run.shield = false; run.hurt = 0.6; sfx.step(); continue; }
       run.lives--;
       run.hurt = 1.6;
+      run.flow = 0.75; // a knock costs some speed, which builds up again
       shake = calm ? 0 : 0.5;
       sfx.hit();
       showHud();
@@ -153,7 +160,7 @@ function collide() {
 const HEART = '<svg viewBox="0 0 24 24" class="X"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff6e6" stroke-width="6"/><circle cx="12" cy="12" r="8" fill="none" stroke="#e8412f" stroke-width="6" stroke-dasharray="6.28 6.28"/></svg>';
 const score = () => Math.floor(run.dist) + run.pearls * 10;
 function showHud() {
-  $('pearls').textContent = run.pearls + (run.pearls === 1 ? ' pearl' : ' pearls');
+  $('pearls').textContent = run.pearls.toLocaleString() + (run.pearls === 1 ? ' pearl' : ' pearls');
   $('lives').innerHTML = [0, 1, 2].map(i => HEART.replace('X', i < run.lives ? '' : 'off')).join('');
   $('lives').setAttribute('aria-label', `${run.lives} lives left`);
 }
@@ -162,6 +169,8 @@ const left = () => Math.max(0, Math.ceil(run.length - run.dist));
 function showWay() {
   const pct = Math.min(100, Math.max(0, run.dist / run.length * 100));
   $('way').style.setProperty('--at', pct.toFixed(2) + '%');
+  const fast = `Speed ${(run.speed / run.pace.speed[0]).toFixed(1)}×`;
+  if ($('speed').textContent !== fast) $('speed').textContent = fast;
   const text = left() ? `${left().toLocaleString()} m to the ferry` : 'You made it';
   if ($('way-text').textContent !== text) $('way-text').textContent = text;
   if ($('way').getAttribute('aria-valuenow') !== String(Math.floor(pct))) $('way').setAttribute('aria-valuenow', Math.floor(pct));
@@ -263,7 +272,9 @@ function frame(now) {
   }
   if (state === 'play') {
     for (const k of ['hurt', 'magnet', 'double']) run[k] -= dt;
-    speed = mix(run.pace.speed, run.dist) * (run.hurt > 1 ? 0.55 : 1);
+    run.flow = Math.min(1, run.flow + dt * 0.02);
+    run.speed = between(run.pace.speed, run.dist / run.length) * run.flow;
+    speed = run.speed * (run.hurt > 1 ? 0.55 : 1);
     const at = world.stretchAt(run.dist);
     if (at !== run.stretch) { run.stretch = at; run.named = 2.5; }
     run.named -= dt;
@@ -283,7 +294,7 @@ function frame(now) {
   // Move
   const d = speed * dt, target = lane * LANE;
   x += (target - x) * Math.min(1, dt * 13);
-  if (speed > 0.8) stride += dt * (7 + speed * 0.42);
+  if (speed > 0.8) stride += dt * (8 + Math.min(speed, 45) * 0.32);
   if (state === 'play' || state === 'menu' || state === 'won') {
     run.dist += d;
     if (state === 'menu' && run.dist > run.length - 30) newRun();
@@ -296,7 +307,7 @@ function frame(now) {
       for (const o of items) if (!o.solid && Math.abs(o.z) < 0.8 && Math.abs(o.x - x) < 1) o.taken = true;
     } else {
       showWay();
-      if (state === 'play') collide();
+      if (state === 'play') collide(d);
       $('score').textContent = score().toLocaleString();
     }
   }

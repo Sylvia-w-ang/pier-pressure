@@ -10,6 +10,6 @@ Browsers only allow the camera on `https://` or `localhost`, so opening `index.h
 - `js/tracker.js`: webcam, pose model, calibration, lane choice.
 - `js/world.js`: scene, obstacles, runner. `js/audio.js`: sounds and music.
 
-Within a run nothing is dealt twice: each obstacle and building is a new pairing of kind, colours and topping, no three rows in a row recur, and the music never replays a bar.
+Within a run nothing is dealt twice: each obstacle and building is a new pairing of kind, colours and topping, no four rows in a row recur, and the music never replays a bar.
 
 - `vendor/`: three.js 0.170.0 (MIT) and MediaPipe Tasks Vision 0.10.21 with the Pose Landmarker Lite model (Apache 2.0).
