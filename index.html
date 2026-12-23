@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pier Pressure</title>
+<meta name="claude:search" content="A three-lane endless runner played with your body. The webcam follows you as you step left and right, and a swimmer on a sunny seaside boardwalk changes lane with you to dodge crates, barrels, crabs and carts and to collect pearls. Low-poly 3D in coral, teal and honey. Also plays with arrow keys or swipes. Motion-controlled arcade game, exergame.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Figtree:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-state="menu">
+<canvas id="view" aria-label="Game view: a swimmer running along a pier"></canvas>
+
+<header id="hud">
+  <p class="score"><b id="score">0</b><span id="pearls">0 pearls</span></p>
+  <p id="lives" role="img" aria-label="3 lives left"></p>
+  <button id="mute" type="button" aria-pressed="false">Sound on</button>
+  <button id="pause" type="button">Pause</button>
+</header>
+
+<section id="menu" class="panel">
+  <h1>Pier Pressure</h1>
+  <p class="lead">The last ferry is leaving. Step left and right in front of your camera to dodge everything on the pier.</p>
+  <button id="play-cam" class="main" type="button">Play with camera</button>
+  <button id="play-keys" type="button">Play with keys or swipes</button>
+  <p id="note" role="status"></p>
+  <fieldset>
+    <legend>Pace</legend>
+    <label><input type="radio" name="pace" id="pace-stroll" value="stroll"><span>Stroll</span></label>
+    <label><input type="radio" name="pace" id="pace-jog" value="jog" checked><span>Jog</span></label>
+    <label><input type="radio" name="pace" id="pace-sprint" value="sprint"><span>Sprint</span></label>
+  </fieldset>
+  <label class="reach" for="reach">Step size needed <input id="reach" type="range" min="0.3" max="1" step="0.05" value="0.55"></label>
+  <p class="small">Stand about 2 metres back with room on both sides. Your video stays on this device and is never recorded.</p>
+  <p class="tools"><claude-share></claude-share> <claude-comment></claude-comment></p>
+</section>
+
+<div id="cam" hidden>
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <p id="cam-label">Camera on</p>
+</div>
+
+<div id="big" role="status" aria-live="polite"></div>
+<div id="hint" aria-live="polite"></div>
+
+<section id="paused" class="panel mid">
+  <h2>Paused</h2>
+  <button id="resume" class="main" type="button">Keep running</button>
+  <button id="recentre" type="button">Find my centre again</button>
+  <button id="quit" type="button">Back to start</button>
+</section>
+
+<section id="over" class="panel mid">
+  <h2 id="over-title">Missed the ferry</h2>
+  <p class="final" id="final">0</p>
+  <p id="final-detail"></p>
+  <p id="hands" class="lead">Raise both hands to run again</p>
+  <button id="again" class="main" type="button">Run again</button>
+  <button id="home" type="button">Back to start</button>
+</section>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
