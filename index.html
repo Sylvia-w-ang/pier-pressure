@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pier Pressure</title>
-<meta name="claude:search" content="A three-lane endless runner played with your body. The webcam follows you as you step left and right, and a swimmer on a sunny seaside boardwalk changes lane with you to dodge crates, barrels, crabs and carts and to collect pearls. Low-poly 3D in coral, teal and honey. Also plays with arrow keys or swipes. Motion-controlled arcade game, exergame.">
+<meta name="claude:search" content="A three-lane runner with a finish line, played with your body. The webcam follows you as you step left and right, and a swimmer on a sunny seaside boardwalk changes lane with you to dodge crates, barrels, crabs and carts, collect pearls and catch the ferry before a progress bar runs out. Low-poly 3D in coral, teal and honey. Also plays with arrow keys or swipes. Motion-controlled arcade game, exergame.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Figtree:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,6 +14,13 @@
 
 <header id="hud">
   <p class="score"><b id="score">0</b><span id="pearls">0 pearls</span></p>
+  <div id="way" role="progressbar" aria-label="Distance along the pier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <b id="way-text">1,400 m to the ferry</b>
+    <div class="track"><i class="done"></i>
+      <svg class="me" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11" fill="#b9724a"/><path d="M4 17a12 12 0 0 1 24 0z" fill="#e8412f"/><rect x="14" y="4" width="4" height="13" fill="#fff6e6"/><rect x="4" y="16" width="24" height="3.5" fill="#12343b"/></svg>
+      <svg class="boat" viewBox="0 0 48 32" aria-hidden="true"><path d="M2 19h44l-6 11H9z" fill="#e8412f"/><path d="M9 11h28v8H9z" fill="#0d7377"/><path d="M14 14h4v3h-4zM21 14h4v3h-4zM28 14h4v3h-4z" fill="#ffc94d"/><path d="M20 2h6v9h-6z" fill="#12343b"/></svg>
+    </div>
+  </div>
   <p id="lives" role="img" aria-label="3 lives left"></p>
   <button id="mute" type="button" aria-pressed="false">Sound on</button>
   <button id="pause" type="button">Pause</button>
@@ -21,7 +28,7 @@
 
 <section id="menu" class="panel">
   <h1>Pier Pressure</h1>
-  <p class="lead">The last ferry is leaving. Step left and right in front of your camera to dodge everything on the pier.</p>
+  <p class="lead">The last ferry is leaving. Step left and right in front of your camera to dodge everything on the pier and catch it.</p>
   <button id="play-cam" class="main" type="button">Play with camera</button>
   <button id="play-keys" type="button">Play with keys or swipes</button>
   <p id="note" role="status"></p>
